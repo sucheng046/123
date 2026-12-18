@@ -32,11 +32,15 @@ hs = hs.replace(
     "\t// CarKey: defer BLEClient destruction until a serialized BLE event callback.\n"
     "\tstatic bool isPeerDevicePresent(void* peer);\n"
 )
+# Put the public API beside the existing peer-management methods. Match the
+# actual 2.0.17 header spelling rather than whitespace-sensitive deinit text.
+peer_api = "\tstatic void removePeerDevice(uint16_t conn_id, bool client);"
+if peer_api not in hs:
+    sys.exit("Unexpected BLEDevice.h: removePeerDevice declaration not found")
 hs = hs.replace(
-    "static void        deinit(bool release_memory = false);",
-    "static void        deinit(bool release_memory = false);\n"
-    "\tstatic void        retireClientDeferred(BLEClient* client);\n"
-    "\tstatic void        drainRetireQueue();"
+    peer_api,
+    peer_api + "\n\tstatic void retireClientDeferred(BLEClient* client);\n"
+    "\tstatic void drainRetireQueue();"
 )
 
 as_ = as_.replace(
