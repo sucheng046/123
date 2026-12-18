@@ -432,9 +432,22 @@ static volatile int g_bondCache = 0;
    自动解锁，用户看到的就是「反复卡死 + 一直解锁」。
    正确条件（也是 3.08 注释里写的那个）：**这个地址自己要有一把 LTK**。
    按 5 秒节流缓存，只在主循环调用，绝不进蓝牙回调。 */
-static uint8_t  g_bondBda[10][6];
+/* Each bond may have two relevant addresses:
+   bd_addr is the address stored for the ACL bond (often the pairing-time RPA),
+   while pid_key.static_addr is the stable identity recovered from a later RPA.
+   Keep both so peerBonded() can match the identity returned by rpaResolve(). */
+static uint8_t  g_bondBda[20][6];
 static int      g_bondBdaN = -1;
 static uint32_t g_bondBdaMs = 0;
+
+static void bondCacheAdd(const uint8_t* addr) {
+  if (!addr) return;
+  for (int i = 0; i < g_bondBdaN; i++)
+    if (memcmp(g_bondBda[i], addr, 6) == 0) return;
+  if (g_bondBdaN >= 20) return;
+  memcpy(g_bondBda[g_bondBdaN++], addr, 6);
+}
+
 static bool bondHasAddr(const uint8_t* bda) {
   uint32_t now = millis();
   if (g_bondBdaN < 0 || (uint32_t)(now - g_bondBdaMs) > 5000UL) {
@@ -442,8 +455,17 @@ static bool bondHasAddr(const uint8_t* bda) {
     int n = g_bondCache < 10 ? g_bondCache : 10;
     g_bondBdaN = 0;
     if (n > 0 && esp_ble_get_bond_device_list(&n, lst) == ESP_OK) {
-      for (int i = 0; i < n; i++) memcpy(g_bondBda[i], lst[i].bd_addr, 6);
-      g_bondBdaN = n;
+      for (int i = 0; i < n; i++) {
+        bondCacheAdd(lst[i].bd_addr);
+        /* static_addr is meaningful only when the bond includes an ID key.
+           Do not trust stale/zero bytes from an absent PID key. */
+        if ((lst[i].bond_key.key_mask & ESP_BLE_ID_KEY_MASK) != 0) {
+          const uint8_t* id = lst[i].bond_key.pid_key.static_addr;
+          bool nonzero = false;
+          for (int j = 0; j < 6; j++) if (id[j] != 0) { nonzero = true; break; }
+          if (nonzero) bondCacheAdd(id);
+        }
+      }
     }
     g_bondBdaMs = now;
   }
