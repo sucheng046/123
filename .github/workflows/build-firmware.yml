@@ -1,0 +1,54 @@
+name: Build ESP32-S3 N8R2 firmware
+
+on:
+  push:
+    paths:
+      - "01-firmware/**"
+      - ".github/workflows/build-firmware.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install PlatformIO
+        run: python -m pip install --upgrade platformio
+
+      - name: Build ESP32-S3 N8R2
+        working-directory: 01-firmware
+        run: pio run -e esp32-s3-n8r2
+
+      - name: Verify firmware binary
+        run: |
+          test -s 01-firmware/.pio/build/esp32-s3-n8r2/firmware.bin
+          ls -lh 01-firmware/.pio/build/esp32-s3-n8r2/firmware.bin
+
+      - name: Upload OTA firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: CarKey-ESP32-S3-N8R2-OTA
+          path: 01-firmware/.pio/build/esp32-s3-n8r2/firmware.bin
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload flash components
+        uses: actions/upload-artifact@v4
+        with:
+          name: CarKey-ESP32-S3-N8R2-flash-components
+          path: |
+            01-firmware/.pio/build/esp32-s3-n8r2/bootloader.bin
+            01-firmware/.pio/build/esp32-s3-n8r2/partitions.bin
+            01-firmware/.pio/build/esp32-s3-n8r2/firmware.bin
+          if-no-files-found: error
+          retention-days: 30
