@@ -119,14 +119,15 @@ bool rpaIrkRecord(const uint8_t id[6], const uint8_t irk[16]) {
 
 void rpaFlush() {
   if (!g_dirty) return;
-  g_dirty = false;
   Preferences p;
-  if (!p.begin("carkey", false)) return;
+  if (!p.begin("carkey", false)) return;  // Keep dirty and retry if NVS cannot open.
   uint8_t buf[1 + sizeof(RpaEntry) * RPA_IRK_MAX];
   buf[0] = (uint8_t)RPA_IRK_MAX;
   memcpy(buf + 1, g_t, sizeof(RpaEntry) * RPA_IRK_MAX);
-  p.putBytes("irktab", buf, sizeof(buf));
+  size_t written = p.putBytes("irktab", buf, sizeof(buf));
   p.end();
+  // Clear dirty only after a complete write; otherwise retry on the next loop.
+  if (written == sizeof(buf)) g_dirty = false;
 }
 
 int rpaIrkCount() {
