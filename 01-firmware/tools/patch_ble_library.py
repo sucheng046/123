@@ -21,7 +21,7 @@ as_ = adv.read_text()
 # Fail closed if PlatformIO resolves a different upstream BLE library layout.
 if "static std::map<uint16_t, conn_status_t> m_connectedClientsMap;" not in hs:
     sys.exit("Unexpected BLEDevice.h: peer map declaration not found")
-if "portMUX_TYPE BLEDevice::mux = PORTMUX_INITIALIZER_UNLOCKED;" not in cs:
+if "portMUX_TYPE BLEDevice::mux = portMUX_INITIALIZER_UNLOCKED;" not in cs:
     sys.exit("Unexpected BLEDevice.cpp: peer-map lock not found")
 if "virtual void onResult(BLEAdvertisedDevice advertisedDevice) = 0;" not in as_:
     sys.exit("Unexpected BLEAdvertisedDevice.h callback signature")
