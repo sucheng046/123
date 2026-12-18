@@ -1729,8 +1729,9 @@ void hidLoop() {
           }
         }
       }
-      rpaFlush();
     }
+    /* 3.57: Flush dirty IRK data even when bond count is unchanged. */
+    rpaFlush();
   }
 
   /* ★ v1.43：新连上的设备「地址对不对」在主循环里判。
@@ -1793,7 +1794,8 @@ void hidLoop() {
     peerToStr(e.bda, b, sizeof(b));
 
     if (!e.newPair && (e.pairSeen || g_bondCache > (int)e.bondsAtConn)) e.newPair = true;
-    e.ltkOk = !e.newPair && g_bondCache > 0;
+    /* 3.57: Verify this peer's bond, not merely that any bond exists. */
+    e.ltkOk = !e.newPair && peerBonded(e);
     e.bondedBefore = e.ltkOk;
 
     /* ★ v1.67：没按 BOOT 冒出来的一对新密钥，一律作废并删掉这条绑定。
