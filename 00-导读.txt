@@ -1,0 +1,13 @@
+CarKey 源码包（已脱敏）
+板子：ESP32-S3 N8R2（8MB Flash + 2MB PSRAM）
+版本：固件 3.56（编译环境 esp32-s3-n8r2） / 车机端 CarKey Lite 1.9.47 / 手机端 PAUSE 2.5
+日期：2026-12-16
+
+目录说明：
+  01-firmware/    ESP32 固件源码（PlatformIO 工程，platformio.ini + src/）
+  02-lite-app/    车机端配置 App 源码（Android Gradle 工程）
+  03-pause-app/   手机端「临时断开」App 源码（Android Gradle 工程）
+  04-编译说明.md  固件与两个 App 的编译方法、产物位置
+  05-脱敏说明.md  脱敏口径、保留项与注意事项
+
+先看 04-编译说明.md；对外分享前请再读 05-脱敏说明.md。
